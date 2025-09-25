@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String          @id @default(cuid())
+  email       String          @unique
+  name        String
+  password    String
+  role        Role            @default(SUBMITTER)
+  profilePic  String?
+  projects    ProjectMember[]
+  submissions Submission[]
+  comments    Comment[] // Added: User can have many comments
+  reviews     Review[] // Added: User can have many reviews (as reviewer)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model Project {
+  id          String          @id @default(cuid())
+  name        String
+  description String?
+  submissions Submission[]
+  members     ProjectMember[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model ProjectMember {
+  id        String      @id @default(cuid())
+  projectId String
+  userId    String
+  role      ProjectRole @default(MEMBER)
+  project   Project     @relation(fields: [projectId], references: [id])
+  user      User        @relation(fields: [userId], references: [id])
+
+  @@unique([projectId, userId])
+}
+
+model Submission {
+  id        String           @id @default(cuid())
+  title     String
+  code      String
+  status    SubmissionStatus @default(PENDING)
+  projectId String
+  userId    String
+  comments  Comment[]
+  reviews   Review[]
+  project   Project          @relation(fields: [projectId], references: [id])
+  user      User             @relation(fields: [userId], references: [id])
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model Comment {
+  id           String     @id @default(cuid())
+  content      String
+  lineNumber   Int?
+  submissionId String
+  userId       String
+  submission   Submission @relation(fields: [submissionId], references: [id])
+  user         User       @relation(fields: [userId], references: [id])
+  createdAt    DateTime   @default(now())
+}
+
+model Review {
+  id           String       @id @default(cuid())
+  status       ReviewStatus @default(PENDING)
+  submissionId String
+  reviewerId   String
+  submission   Submission   @relation(fields: [submissionId], references: [id])
+  reviewer     User         @relation(fields: [reviewerId], references: [id])
+  createdAt    DateTime     @default(now())
+}
+
+enum Role {
+  SUBMITTER
+  REVIEWER
+}
+
+enum ProjectRole {
+  MEMBER
+  ADMIN
+}
+
+enum SubmissionStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
